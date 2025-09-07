@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Our Products - Olgga Sugar & Spices</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    /* Small, page-specific polish */
+    .product-section .state {
+      text-align:center; padding:24px; color:#666;
+    }
+    .product-card .stock {
+      font-size: 12px; color:#888; margin-top:6px; text-align:center;
+    }
+    .product-card img.fallback {
+      background: #f4f4f4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header id="navbar">
+    <img src="images/udfoods.png" alt="Olgga Logo" id="nav-logo" />
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="team.html">Team</a>
+      <a href="products.html">Products</a>
+      <a href="#contact">Contact</a>
+      <a href="cart.html" class="cart-link">
+        <i class="fas fa-shopping-cart"></i>
+        <span id="cart-count">0</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <div id="main-content">
+    <section class="product-section">
+      <h1 style="text-align:center;">Our Spices</h1>
+      <div id="state" class="state">Loading products…</div>
+      <div class="product-grid" id="product-grid"></div>
+    </section>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer" id="contact">
+    <div class="footer-content">
+      <div class="footer-left">
+        <img src="images/udfoods.png" alt="Logo" class="footer-logo" />
+        <p><strong>Olgga Sugar & Spices</strong><br>
+        Chandigarh<br></p>
+        <p>📞 +91 8297695003</p>
+        <p>ishaanvats83@gmail.com</p>
+      </div>
+
+      <div class="footer-links">
+        <a href="#">Overview</a>
+        <a href="products.html">Products</a>
+        <a href="#">Recipes</a>
+        <a href="#">CSR</a>
+        <a href="#">Careers</a>
+        <a href="#">Contact</a>
+      </div>
+
+      <div class="footer-socials">
+        <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="#"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+        <a href="#"><i class="fa-brands fa-youtube"></i></a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <a href="privacy.html">Privacy Policy</a>
+      <p>© 2025 Olgga. All rights reserved. Made and maintained by Olgga Technologies.</p>
+    </div>
+  </footer>
+
+  <!-- Firebase SDK + Product Load -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAx_4hDOdxJtxMHxPKgoe_Np1M3hq-t2RM",
+      authDomain: "olggaweb.firebaseapp.com",
+      projectId: "olggaweb",
+      storageBucket: "olggaweb.appspot.com", // ✅ correct bucket domain
+      messagingSenderId: "1022460622223",
+      appId: "1:1022460622223:web:c2f8076dd90711101387fa",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const productGrid = document.getElementById("product-grid");
+    const stateBox = document.getElementById("state");
+
+    const formatINR = (v) => {
+      const num = Number(v);
+      if (Number.isNaN(num)) return v;
+      return num.toLocaleString("en-IN");
+    };
+
+    const onImgError = (imgEl) => {
+      if (!imgEl.dataset.fallback) {
+        imgEl.dataset.fallback = "1";
+        imgEl.classList.add("fallback");
+        imgEl.src = "images/placeholder.png"; // add a local placeholder image if you have one
+      }
+    };
+
+    const createProductCard = (product) => {
+      const { id, name, image, price, unit, units } = product;
+      const perLabel = unit ? ` (${unit})` : "";
+      const stockLabel = typeof units === "number" ? `<div class="stock">In stock: ${units}</div>` : "";
+
+      return `
+        <div class="product-card" data-id="${id}" data-units="${units ?? ''}">
+          <img src="${image || ''}" alt="${name}" onerror="(${onImgError.toString()})(this)" />
+          <h3>${name || "Unnamed"}</h3>
+          <p><strong>₹${formatINR(price)}</strong><span style="font-weight: normal;">${perLabel}</span></p>
+          ${stockLabel}
+          <div class="product-controls">
+            <button onclick="decreaseQty('${id}')">-</button>
+            <span id="qty-${id}">0</span>
+            <button onclick="increaseQty('${id}')">+</button>
+          </div>
+        </div>
+      `;
+    };
+
+    async function loadProducts() {
+      stateBox.textContent = "Loading products…";
+      productGrid.innerHTML = "";
+
+      try {
+        const snap = await getDocs(collection(db, "products"));
+        let count = 0;
+
+        snap.forEach((doc) => {
+          const product = doc.data();
+          product.id = doc.id;
+
+          // ✅ Only show items that have stock > 0
+          if (typeof product.unit === "number" && product.unit > 0) {
+            productGrid.innerHTML += createProductCard(product);
+            count++;
+          }
+        });
+
+        if (count === 0) {
+          stateBox.innerHTML = "All products are currently out of stock. Please check back soon.";
+        } else {
+          stateBox.innerHTML = "";
+        }
+
+        // Restore previous quantities if scripts.js is present
+        if (typeof window.updateUIFromCart === "function") {
+          window.updateUIFromCart();
+        }
+      } catch (err) {
+        console.error("Error loading products:", err);
+        stateBox.innerHTML = "<span style='color:#c00'>Failed to load products. Please try again later.</span>";
+      }
+    }
+
+    loadProducts();
+  </script>
+
+  <!-- Custom Script (cart, qty controls, etc.) -->
+  <script src="js/scripts.js"></script>
+</body>
+</html>

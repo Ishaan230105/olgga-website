@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UD Foods</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash-screen">
+    <img src="images/image.png" alt="Spice Haven Logo" id="splash-logo" />
+  </div>
+
+  <!-- Navbar -->
+<header id="navbar">
+  <img src="images/udfoods.png" alt="Spice Haven Logo" id="nav-logo" />
+  <nav class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="team.html">Team</a>
+    <a href="products.html">Products</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+
+
+
+
+  <!-- Main Content -->
+  <div id="main-content">
+    <section class="hero">
+      <h1>Rooted in Purity, Blended with Care</h1>
+      <p>Earth-Grown.Handpicked.Soul-Infused</p>
+      <a href="products.html" class="btn">Explore Spices</a>
+    </section>
+
+    <footer>
+      <p>&copy; 2025 Olgga Sugar & Spices. All rights reserved.</p>
+    </footer>
+  </div>
+
+  <script src="js/scripts.js"></script>
+<!-- About Us Section -->
+<section class="about-us-section">
+  <div class="about-us-container">
+    <div class="about-us-image">
+      <img src="images/olggaa.jpg" alt="Farm Image">
+    </div>
+    <div class="about-us-text">
+      <h2>About Us</h2>
+      <p>
+        Founded in 2019, <strong>UD Foods</strong> is committed to delivering the purest form of spices — straight from farm to table. Our mission is rooted in transparency and authenticity, where every spice comes with a story.
+      </p>
+      <p>
+        We go beyond just delivering high-quality spices. At Olgga, we believe in traceability, transparency, and trust. Every jar of spice you open tells a story — not just of aroma and taste, but of the land it grew on and the hands that nurtured it.
+      </p>
+      <p>
+        From the turmeric fields of Erode, Tamil Nadu, to the cardamom hills of Idukki, Kerala, we work directly with local farmers, eliminating middlemen and ensuring fair pay. We proudly share the name, origin, and farming practices of the people behind your ingredients — whether it’s Mr. Rajan, a third-generation farmer growing sun-dried chillies in Guntur, or Ms. Devika, cultivating organic fennel in the valleys of Rajasthan.
+      </p>
+    </div>
+  </div>
+</section>
+
+
+
+
+  <!-- Newsletter Section -->
+<section class="newsletter">
+  <h2>Subscribe To Our Newsletter</h2>
+  <form id="newsletter-form">
+  <input type="email" id="email-input" placeholder="Enter your email" required />
+  <button type="submit">Subscribe</button>
+</form>
+
+<!-- Firebase SDK -->
+<script type="module">
+  // Import Firebase modules
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // Your Firebase config (replace with your actual config)
+  const firebaseConfig = {
+  apiKey: "AIzaSyAx_4hDOdxJtxMHxPKgoe_Np1M3hq-t2RM",
+  authDomain: "olggaweb.firebaseapp.com",
+  projectId: "olggaweb",
+  storageBucket: "olggaweb.firebasestorage.app",
+  messagingSenderId: "1022460622223",
+  appId: "1:1022460622223:web:c2f8076dd90711101387fa",
+  measurementId: "G-EYWFHVVL6Z"
+};
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Form submission handler
+  document.getElementById("newsletter-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("email-input").value;
+
+    try {
+      await addDoc(collection(db, "newsletterEmails"), { email });
+      alert("Email subscribed successfully!");
+      document.getElementById("newsletter-form").reset();
+    } catch (error) {
+      console.error("Error adding email to Firestore:", error);
+      alert("Something went wrong. Please try again.");
+    }
+  });
+</script>
+
+</section>
+
+<!-- Footer -->
+<footer class="footer" id="contact">
+  <div class="footer-content">
+    <div class="footer-left">
+      <img src="images/udfoods.png" alt="Logo" class="footer-logo" />
+      <p><strong>UD Foods</strong><br>
+      Chandigarh<br></p>
+      <p>📞 +91 8297695003</p>
+      <p>ishaanvats83@gmail.com</p>
+    </div>
+
+    <div class="footer-links">
+      <a href="#">Overview</a>
+      <a href="products.html">Products</a>
+      <a href="#">Recipes</a>
+      <a href="#">CSR</a>
+      <a href="#">Careers</a>
+      <a href="#">Contact</a>
+    </div>
+
+    <div class="footer-socials">
+      <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+      <a href="#"><i class="fa-brands fa-instagram"></i></a>
+      <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+      <a href="#"><i class="fa-brands fa-youtube"></i></a>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <a href="privacy.html">Privacy Policy</a>
+    <p>© 2025 Olgga. All rights reserved. Made and maintained by Olgga Technologies.</p>
+  </div>
+</footer>
+
+<!-- FontAwesome Icons -->
+
+
+</body>
+</html>

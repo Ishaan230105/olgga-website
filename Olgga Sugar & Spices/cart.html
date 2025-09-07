@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Your Cart - Olgga Sugar & Spices</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    :root {
+      --primary: #B78E5C;
+      --secondary: #F7EBD8;
+      --accent: #7C4F2A;
+      --text-dark: #3B2F2F;
+      --text-light: #6E6E6E;
+      --white: #ffffff;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--secondary);
+      color: var(--text-dark);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background-color: var(--white);
+      border-bottom: 1px solid #ddd;
+    }
+
+    #nav-logo {
+      height: 40px;
+    }
+
+    .nav-links a {
+      margin-left: 20px;
+      text-decoration: none;
+      color: var(--text-dark);
+      font-weight: 500;
+    }
+
+    .cart-link.active {
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+    }
+
+    .cart-items {
+      flex: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cart-item {
+      background: var(--white);
+      border-radius: 10px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+      display: flex;
+      gap: 16px;
+      padding: 16px;
+    }
+
+    .cart-item img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid #ddd;
+    }
+
+    .cart-details {
+      flex: 1;
+    }
+
+    .cart-details h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .cart-details p {
+      margin: 6px 0;
+      color: var(--text-light);
+    }
+
+    .product-controls {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .product-controls button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .summary-box {
+      flex: 1;
+      background: var(--white);
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+      height: fit-content;
+      position: sticky;
+      top: 80px;
+    }
+
+    .summary-box h3 {
+      margin-top: 0;
+      color: var(--primary);
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin: 12px 0;
+    }
+
+    .checkout-btn {
+      width: 100%;
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+
+      .summary-box {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="images/udfoods.png" alt="Olgga Logo" id="nav-logo" />
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="team.html">Team</a>
+      <a href="products.html">Products</a>
+      <a href="cart.html" class="cart-link active">
+        <i class="fas fa-shopping-cart"></i>
+        <span id="cart-count">0</span>
+      </a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="cart-items" id="cart-items">
+      <p>Loading cart items...</p>
+    </div>
+
+    <div class="summary-box" id="cart-summary">
+      <h3>Price Details</h3>
+      <div class="summary-line">
+        <span>Total</span>
+        <span>₹<span id="total-price">0</span></span>
+      </div>
+      <button class="checkout-btn">Pay Now</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAx_4hDOdxJtxMHxPKgoe_Np1M3hq-t2RM",
+      authDomain: "olggaweb.firebaseapp.com",
+      projectId: "olggaweb",
+      storageBucket: "olggaweb.firebasestorage.app",
+      messagingSenderId: "1022460622223",
+      appId: "1:1022460622223:web:c2f8076dd90711101387fa",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.getCart = () => JSON.parse(localStorage.getItem("cart")) || {};
+    window.saveCart = (cart) => localStorage.setItem("cart", JSON.stringify(cart));
+    window.updateCartCount = () => {
+      const cart = getCart();
+      let total = 0;
+      for (const id in cart) total += cart[id];
+      const cartCount = document.getElementById("cart-count");
+      if (cartCount) cartCount.innerText = total;
+    };
+
+    window.loadCartItems = async () => {
+      const cartItemsDiv = document.getElementById("cart-items");
+      const totalPriceSpan = document.getElementById("total-price");
+      const cart = getCart();
+      const allProducts = {};
+      let total = 0;
+
+      cartItemsDiv.innerHTML = "";
+
+      try {
+        const querySnapshot = await getDocs(collection(db, "products"));
+        querySnapshot.forEach((doc) => {
+          allProducts[doc.id] = { id: doc.id, ...doc.data() };
+        });
+
+        const cartKeys = Object.keys(cart);
+        if (cartKeys.length === 0) {
+          cartItemsDiv.innerHTML = "<p style='text-align:center;'>Your cart is empty. <a href='products.html'>Browse products</a>.</p>";
+          totalPriceSpan.innerText = "0";
+          updateCartCount();
+          return;
+        }
+
+        cartKeys.forEach((id) => {
+          const product = allProducts[id];
+          if (!product) return;
+
+          const qty = cart[id];
+          const price = Number(product.price);
+          const subtotal = qty * price;
+          total += subtotal;
+
+          cartItemsDiv.innerHTML += `
+            <div class="cart-item">
+              <img src="${product.image}" alt="${product.name}" />
+              <div class="cart-details">
+                <h3>${product.name}</h3>
+                <p>₹${price} per ${product.unit}</p>
+                <div class="product-controls">
+                  <button onclick="decreaseQty('${id}')">-</button>
+                  <span>${qty}</span>
+                  <button onclick="increaseQty('${id}')">+</button>
+                </div>
+                <p>Subtotal: ₹${subtotal}</p>
+              </div>
+            </div>
+          `;
+        });
+
+        totalPriceSpan.innerText = total;
+        updateCartCount();
+      } catch (err) {
+        console.error("Error loading products:", err);
+        cartItemsDiv.innerHTML = "<p style='color:red; text-align:center;'>Failed to load cart. Please try again later.</p>";
+      }
+    };
+
+    loadCartItems();
+  </script>
+
+  <script>
+    async function increaseQty(id) {
+      const cart = JSON.parse(localStorage.getItem("cart")) || {};
+      const productSnap = await getDoc(doc(db, "products", id));
+  if (productSnap.exists()) {
+    const product = productSnap.data();
+    if ((cart[id] || 0) < product.units) {
+      cart[id] = (cart[id] || 0) + 1;
+      localStorage.setItem("cart", JSON.stringify(cart));
+      loadCartItems();
+    } else {
+      alert("Not enough stock available!");
+    }
+  }
+    }
+
+    function decreaseQty(id) {
+      const cart = JSON.parse(localStorage.getItem("cart")) || {};
+      if (cart[id]) {
+        cart[id]--;
+        if (cart[id] <= 0) delete cart[id];
+        localStorage.setItem("cart", JSON.stringify(cart));
+        loadCartItems();
+      }
+    }
+
+    window.increaseQty = increaseQty;
+    window.decreaseQty = decreaseQty;
+  </script>
+</body>
+</html>

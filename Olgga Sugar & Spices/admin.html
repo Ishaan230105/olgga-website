@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard | UD Foods</title>
+  
+  <!-- Internal CSS -->
+  <style>
+    /* General Reset */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #f8f9fa;
+      color: #333;
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      color: #222;
+      font-weight: bold;
+    }
+
+    section {
+      background: #fff;
+      padding: 20px;
+      margin: 20px auto;
+      max-width: 800px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    h2, h3 {
+      margin-bottom: 15px;
+      color: #444;
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    form input, 
+    form textarea, 
+    form button {
+      padding: 10px;
+      font-size: 1rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    form input:focus,
+    form textarea:focus {
+      border-color: #007bff;
+    }
+
+    form button {
+      background: #007bff;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    form button:hover {
+      background: #0056b3;
+    }
+
+    #product-list {
+      list-style: none;
+      margin-top: 15px;
+    }
+
+    #product-list li {
+      background: #f4f4f4;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    #product-list img {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-right: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>UD Foods Admin Dashboard</h1>
+  </header>
+
+  <!-- Login Section -->
+  <section id="login-section">
+    <h2>Admin Login</h2>
+    <form id="login-form">
+      <input type="email" id="admin-email" placeholder="Email" required />
+      <input type="password" id="admin-password" placeholder="Password" required />
+      <button type="submit">Login</button>
+    </form>
+  </section>
+
+  <!-- Product Form (hidden until login) -->
+  <section id="dashboard" style="display:none;">
+    <h2>Add Product</h2>
+    <form id="product-form">
+      <input type="text" id="product-name" placeholder="Product Name" required />
+      <input type="number" id="product-price" placeholder="Price" required />
+      <textarea id="product-desc" placeholder="Description"></textarea>
+      <input type="file" id="product-image" accept="image/*" required />
+      <input type="number" id="product-units" placeholder="Units in Stock" required />
+      <button type="submit">Add Product</button>
+    </form>
+
+    <h3>Product List</h3>
+    <ul id="product-list"></ul>
+  </section>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyAx_4hDOdxJtxMHxPKgoe_Np1M3hq-t2RM",
+      authDomain: "olggaweb.firebaseapp.com",
+      projectId: "olggaweb",
+      storageBucket: "olggaweb.appspot.com",
+      messagingSenderId: "1022460622223",
+      appId: "1:1022460622223:web:c2f8076dd90711101387fa",
+      measurementId: "G-EYWFHVVL6Z"
+    };
+
+    // Init Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const storage = getStorage(app);
+
+    const loginForm = document.getElementById("login-form");
+    const dashboard = document.getElementById("dashboard");
+    const loginSection = document.getElementById("login-section");
+
+    const ADMIN_EMAIL = "admin@olgga.com"; // <-- Replace with your email
+
+    // Login handler
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("admin-email").value;
+      const password = document.getElementById("admin-password").value;
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        if (userCredential.user.email === ADMIN_EMAIL) {
+          loginSection.style.display = "none";
+          dashboard.style.display = "block";
+          loadProducts();
+        } else {
+          alert("Unauthorized user!");
+        }
+      } catch (error) {
+        alert("Login failed: " + error.message);
+      }
+    });
+
+    // Product form
+    document.getElementById("product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("product-name").value;
+      const price = parseFloat(document.getElementById("product-price").value);
+      const desc = document.getElementById("product-desc").value;
+      const file = document.getElementById("product-image").files[0];
+
+      try {
+        // Upload image
+        const storageRef = ref(storage, "products/" + file.name);
+        await uploadBytes(storageRef, file);
+        const image = await getDownloadURL(storageRef);
+
+        let units = parseInt(document.getElementById("product-units").value);
+        if (isNaN(units) || units < 0) units = 0;
+
+        // Save product in Firestore
+        await addDoc(collection(db, "products"), {
+            name, price, desc, image,
+            units,
+            createdAt: new Date()
+        });
+
+        alert("Product added!");
+        document.getElementById("product-form").reset();
+        loadProducts();
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    });
+
+    // Load Products
+    async function loadProducts() {
+      const querySnapshot = await getDocs(collection(db, "products"));
+      const productList = document.getElementById("product-list");
+      productList.innerHTML = "";
+      querySnapshot.forEach((doc) => {
+        const p = doc.data();
+        productList.innerHTML += `<li>
+          <img src="${p.image}" width="50"/> 
+          ${p.name} - ₹${p.price} 
+          (${p.units} in stock)
+        </li>`;
+      });
+    }
+  </script>
+</body>
+</html>
